@@ -10,7 +10,7 @@ import {
   Settings,
   Users,
   Bell,
-  ChevronDown,
+  LogOut,
   Plus,
   ArrowUpRight,
   CheckCircle2,
@@ -18,19 +18,31 @@ import {
   Activity,
 } from "lucide-react";
 
+import {
+  Routes,
+  Route,
+  NavLink,
+  Navigate,
+  useNavigate,
+} from "react-router";
+
+import CompaniesPage from "./features/companies/pages/CompaniesPage";
+import LoginPage from "./features/auth/pages/LoginPage";
+import { useAuth } from "./features/auth/hooks/useAuth";
+
 import "./App.css";
 
 const navigation = [
-  { label: "Overview", icon: LayoutDashboard, active: true },
-  { label: "Companies", icon: Building2 },
-  { label: "Workspaces", icon: Layers3 },
-  { label: "Modules", icon: Puzzle },
-  { label: "Audit Logs", icon: ClipboardList },
+  { label: "Overview", path: "/", icon: LayoutDashboard, end: true },
+  { label: "Companies", path: "/companies", icon: Building2 },
+  { label: "Workspaces", path: "/workspaces", icon: Layers3 },
+  { label: "Modules", path: "/modules", icon: Puzzle },
+  { label: "Audit Logs", path: "/audit", icon: ClipboardList },
 ];
 
 const accountNavigation = [
-  { label: "Settings", icon: Settings },
-  { label: "Users", icon: Users },
+  { label: "Settings", path: "/settings", icon: Settings },
+  { label: "Users", path: "/users", icon: Users },
 ];
 
 const companies = [
@@ -61,6 +73,57 @@ const companies = [
 ];
 
 function App() {
+  const { isLoading, isAuthenticated } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="auth-loading">
+        <p>Loading OPENPLM...</p>
+      </div>
+    );
+  }
+
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/" replace />
+          ) : (
+            <LoginPage />
+          )
+        }
+      />
+
+      <Route
+        path="/*"
+        element={
+          isAuthenticated ? (
+            <AppLayout />
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
+    </Routes>
+  );
+}
+
+function AppLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      navigate("/login", { replace: true });
+    }
+  };
+
   return (
     <div className="app-shell">
       {/* Header */}
@@ -84,14 +147,26 @@ function App() {
           </button>
 
           <div className="profile">
-            <div className="avatar">A</div>
-
-            <div className="profile-info">
-              <strong>Administrator</strong>
-              <span>Platform Admin</span>
+            <div className="avatar">
+              {user?.name?.charAt(0).toUpperCase() || "U"}
             </div>
 
-            <ChevronDown size={16} />
+            <div className="profile-info">
+              <strong>{user?.name || "User"}</strong>
+              <span>{user?.email || ""}</span>
+            </div>
+
+            <button
+              className="logout-button"
+              type="button"
+              onClick={handleLogout}
+              aria-label="Log out"
+              title="Log out"
+            >
+              <LogOut size={17} />
+              <span>Log out</span>
+            </button>
+
           </div>
         </div>
       </header>
@@ -107,14 +182,17 @@ function App() {
               const Icon = item.icon;
 
               return (
-                <a
-                  href="#"
+                <NavLink
+                  to={item.path}
                   key={item.label}
-                  className={`nav-item ${item.active ? "active" : ""}`}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `nav-item ${isActive ? "active" : ""}`
+                  }
                 >
                   <Icon size={18} />
                   <span>{item.label}</span>
-                </a>
+                </NavLink>
               );
             })}
           </div>
@@ -126,10 +204,16 @@ function App() {
               const Icon = item.icon;
 
               return (
-                <a href="#" key={item.label} className="nav-item">
+                <NavLink
+                  to={item.path}
+                  key={item.label}
+                  className={({ isActive }) =>
+                    `nav-item ${isActive ? "active" : ""}`
+                  }
+                >
                   <Icon size={18} />
                   <span>{item.label}</span>
-                </a>
+                </NavLink>
               );
             })}
           </div>
@@ -142,151 +226,246 @@ function App() {
 
         {/* Main content */}
         <main className="main-content">
-          <div className="page-header">
-            <div>
-              <h1>Dashboard</h1>
-              <p>Overview of your OpenPLM platform.</p>
-            </div>
+          <Routes>
+            <Route path="/" element={<DashboardPage />} />
 
-            <button className="primary-button" type="button">
-              <Plus size={17} />
-              New company
-            </button>
+            <Route
+              path="/companies"
+              element={<CompaniesPage />}
+            />
+
+            <Route
+              path="/workspaces"
+              element={
+                <PlaceholderPage
+                  title="Workspaces"
+                  description="Monitor and manage company workspaces."
+                />
+              }
+            />
+
+            <Route
+              path="/modules"
+              element={
+                <PlaceholderPage
+                  title="Modules"
+                  description="Manage available modules and workspace assignments."
+                />
+              }
+            />
+
+            <Route
+              path="/audit"
+              element={
+                <PlaceholderPage
+                  title="Audit Logs"
+                  description="Review platform events and administrative activity."
+                />
+              }
+            />
+
+            <Route
+              path="/settings"
+              element={
+                <PlaceholderPage
+                  title="Settings"
+                  description="Configure Control Plane platform settings."
+                />
+              }
+            />
+
+            <Route
+              path="/users"
+              element={
+                <PlaceholderPage
+                  title="Users"
+                  description="Manage platform users and their access."
+                />
+              }
+            />
+
+            <Route
+              path="*"
+              element={
+                <PlaceholderPage
+                  title="Page not found"
+                  description="The requested page does not exist."
+                />
+              }
+            />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+/* Dashboard page */
+
+function DashboardPage() {
+  return (
+    <>
+      <div className="page-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Overview of your OpenPLM platform.</p>
+        </div>
+
+        <button className="primary-button" type="button">
+          <Plus size={17} />
+          New company
+        </button>
+      </div>
+
+      {/* Statistics */}
+      <section className="stats-grid">
+        <StatCard
+          title="Companies"
+          value="12"
+          icon={<Building2 size={21} />}
+          detail="Registered companies"
+        />
+
+        <StatCard
+          title="Workspaces"
+          value="18"
+          icon={<Layers3 size={21} />}
+          detail="Across all companies"
+        />
+
+        <StatCard
+          title="Modules"
+          value="36"
+          icon={<Puzzle size={21} />}
+          detail="Active assignments"
+        />
+
+        <StatCard
+          title="Users"
+          value="47"
+          icon={<Users size={21} />}
+          detail="Registered platform users"
+        />
+      </section>
+
+      {/* Dashboard panels */}
+      <section className="dashboard-grid">
+        <div className="panel companies-panel">
+          <div className="panel-header">
+            <h2>Companies</h2>
+
+            <NavLink to="/companies" className="text-button">
+              View all <ArrowUpRight size={15} />
+            </NavLink>
           </div>
 
-          {/* Statistics */}
-          <section className="stats-grid">
-            <StatCard
-              title="Companies"
-              value="12"
-              icon={<Building2 size={21} />}
-              detail="Registered companies"
+          <table className="company-table">
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Workspaces</th>
+                <th>Created</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {companies.map((company) => (
+                <tr key={company.name}>
+                  <td className="company-name">{company.name}</td>
+                  <td>{company.workspaces}</td>
+                  <td>{company.date}</td>
+                  <td>
+                    <span
+                      className={`status-badge ${
+                        company.status === "Active"
+                          ? "active"
+                          : "pending"
+                      }`}
+                    >
+                      {company.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Recent activity */}
+        <div className="panel activity-panel">
+          <div className="panel-header">
+            <h2>Recent activity</h2>
+            <Activity size={19} />
+          </div>
+
+          <div className="activity-list">
+            <ActivityItem
+              icon={<CheckCircle2 size={17} />}
+              title="Company registered"
+              description="Acme Engineering Ltd."
+              time="Today, 10:42"
             />
 
-            <StatCard
-              title="Workspaces"
-              value="18"
-              icon={<Layers3 size={21} />}
-              detail="Across all companies"
+            <ActivityItem
+              icon={<Layers3 size={17} />}
+              title="Workspace created"
+              description="TechDesign Solutions"
+              time="Today, 09:18"
             />
 
-            <StatCard
-              title="Modules"
-              value="36"
-              icon={<Puzzle size={21} />}
-              detail="Active assignments"
+            <ActivityItem
+              icon={<Puzzle size={17} />}
+              title="Module enabled"
+              description="3D Processing"
+              time="Yesterday, 16:35"
             />
 
-            <StatCard
-              title="Users"
-              value="47"
-              icon={<Users size={21} />}
-              detail="Registered platform users"
+            <ActivityItem
+              icon={<Clock3 size={17} />}
+              title="Provisioning started"
+              description="Precision Mechanics"
+              time="Yesterday, 14:20"
             />
-          </section>
+          </div>
+        </div>
+      </section>
 
-          {/* Dashboard panels */}
-          <section className="dashboard-grid">
-            {/* Companies */}
-            <div className="panel companies-panel">
-              <div className="panel-header">
-                <h2>Companies</h2>
+      {/* Workspace overview */}
+      <section className="panel workspace-panel">
+        <div className="panel-header">
+          <h2>Workspace overview</h2>
+        </div>
 
-                <button className="text-button" type="button">
-                  View all <ArrowUpRight size={15} />
-                </button>
-              </div>
+        <div className="workspace-summary">
+          <WorkspaceSummary label="Total workspaces" value="18" />
+          <WorkspaceSummary label="Ready" value="14" status="ready" />
+          <WorkspaceSummary
+            label="Provisioning"
+            value="3"
+            status="provisioning"
+          />
+          <WorkspaceSummary label="Failed" value="1" status="failed" />
+        </div>
+      </section>
+    </>
+  );
+}
 
-              <table className="company-table">
-                <thead>
-                  <tr>
-                    <th>Company</th>
-                    <th>Workspaces</th>
-                    <th>Created</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
+/* Placeholder pages */
 
-                <tbody>
-                  {companies.map((company) => (
-                    <tr key={company.name}>
-                      <td className="company-name">{company.name}</td>
-                      <td>{company.workspaces}</td>
-                      <td>{company.date}</td>
-                      <td>
-                        <span
-                          className={`status-badge ${
-                            company.status === "Active"
-                              ? "active"
-                              : "pending"
-                          }`}
-                        >
-                          {company.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Recent activity */}
-            <div className="panel activity-panel">
-              <div className="panel-header">
-                <h2>Recent activity</h2>
-                <Activity size={19} />
-              </div>
-
-              <div className="activity-list">
-                <ActivityItem
-                  icon={<CheckCircle2 size={17} />}
-                  title="Company registered"
-                  description="Acme Engineering Ltd."
-                  time="Today, 10:42"
-                />
-
-                <ActivityItem
-                  icon={<Layers3 size={17} />}
-                  title="Workspace created"
-                  description="TechDesign Solutions"
-                  time="Today, 09:18"
-                />
-
-                <ActivityItem
-                  icon={<Puzzle size={17} />}
-                  title="Module enabled"
-                  description="3D Processing"
-                  time="Yesterday, 16:35"
-                />
-
-                <ActivityItem
-                  icon={<Clock3 size={17} />}
-                  title="Provisioning started"
-                  description="Precision Mechanics"
-                  time="Yesterday, 14:20"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Workspace overview */}
-          <section className="panel workspace-panel">
-            <div className="panel-header">
-              <h2>Workspace overview</h2>
-            </div>
-
-            <div className="workspace-summary">
-              <WorkspaceSummary label="Total workspaces" value="18" />
-              <WorkspaceSummary label="Ready" value="14" status="ready" />
-              <WorkspaceSummary
-                label="Provisioning"
-                value="3"
-                status="provisioning"
-              />
-              <WorkspaceSummary label="Failed" value="1" status="failed" />
-            </div>
-          </section>
-        </main>
+function PlaceholderPage({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="page-header">
+      <div>
+        <h1>{title}</h1>
+        <p>{description}</p>
       </div>
     </div>
   );

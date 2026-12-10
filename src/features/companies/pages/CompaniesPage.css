@@ -1,0 +1,212 @@
+
+.companies-page {
+    width: 100%;
+}
+
+.companies-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 26px;
+}
+
+.companies-page-header h1 {
+    margin-bottom: 5px;
+    font-size: 25px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+}
+
+.companies-page-header p {
+    margin-bottom: 0;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+.companies-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.companies-search {
+    width: 340px;
+    max-width: 100%;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    background: #ffffff;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+}
+
+.companies-search input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--color-text-primary);
+    font-size: 13px;
+}
+
+.companies-search:focus-within {
+    border-color: var(--color-brand-primary);
+}
+
+.companies-refresh-button {
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: #ffffff;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.companies-refresh-button:hover {
+    background: var(--color-surface-muted);
+}
+
+.companies-refresh-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.companies-result-count {
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.companies-list-panel {
+    padding: 0;
+    overflow: hidden;
+}
+
+.companies-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.companies-management-table {
+    min-width: 700px;
+}
+
+.companies-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.companies-name-icon {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--color-brand-light);
+    color: var(--color-brand-primary);
+}
+
+.companies-id {
+    font-family: monospace;
+    font-size: 11px;
+    color: var(--color-text-muted);
+}
+
+.companies-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+
+.companies-state {
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 35px 20px;
+    background: #ffffff;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    color: var(--color-text-secondary);
+    text-align: center;
+}
+
+.companies-state h3 {
+    margin: 4px 0 0;
+    font-size: 16px;
+    color: var(--color-text-primary);
+}
+
+.companies-state p {
+    max-width: 400px;
+    margin: 0 0 8px;
+    font-size: 13px;
+}
+
+.companies-empty-icon {
+    width: 58px;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--color-brand-light);
+    color: var(--color-brand-primary);
+}
+
+.companies-error > svg {
+    color: var(--color-danger);
+}
+
+.companies-spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--color-border);
+    border-top-color: var(--color-brand-primary);
+    border-radius: 50%;
+    animation: companies-spin 0.8s linear infinite;
+}
+
+@keyframes companies-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 760px) {
+    .companies-page-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .companies-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .companies-search {
+        width: 100%;
+    }
+
+    .companies-refresh-button {
+        align-self: flex-end;
+    }
+}
