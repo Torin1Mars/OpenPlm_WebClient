@@ -1,4 +1,5 @@
 
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -30,6 +31,22 @@ import CompaniesPage from "./features/companies/pages/CompaniesPage";
 import LoginPage from "./features/auth/pages/LoginPage";
 import { useAuth } from "./features/auth/hooks/useAuth";
 
+import { getCompanies } from "./features/companies/api/companiesApi";
+import type { Company } from "./features/companies/types/company";
+import { ApiError } from "./services/api/errors";
+
+import { getWorkspaces } from "./features/workspaces/api/workspacesApi";
+import type { Workspace } from "./features/workspaces/types/workspace";
+import WorkspacesPage from "./features/workspaces/pages/WorkspacesPage";
+
+import { getProvisioningJobs } from "./features/provisioning/api/provisioningApi";
+import type { ProvisioningJob } from "./features/provisioning/types/provisioning";
+
+import { getModules } from "./features/modules/api/modulesApi";
+import type { Module } from "./features/modules/types/module";
+import ModulesPage from "./features/modules/pages/ModulesPage";
+
+
 import "./App.css";
 
 const navigation = [
@@ -43,33 +60,6 @@ const navigation = [
 const accountNavigation = [
   { label: "Settings", path: "/settings", icon: Settings },
   { label: "Users", path: "/users", icon: Users },
-];
-
-const companies = [
-  {
-    name: "Acme Engineering Ltd.",
-    workspaces: 3,
-    date: "Dec 02, 2026",
-    status: "Active",
-  },
-  {
-    name: "TechDesign Solutions",
-    workspaces: 2,
-    date: "Dec 01, 2026",
-    status: "Active",
-  },
-  {
-    name: "Industrial Systems GmbH",
-    workspaces: 1,
-    date: "Nov 28, 2026",
-    status: "Active",
-  },
-  {
-    name: "Precision Mechanics",
-    workspaces: 2,
-    date: "Nov 25, 2026",
-    status: "Pending",
-  },
 ];
 
 function App() {
@@ -166,7 +156,6 @@ function AppLayout() {
               <LogOut size={17} />
               <span>Log out</span>
             </button>
-
           </div>
         </div>
       </header>
@@ -236,22 +225,12 @@ function AppLayout() {
 
             <Route
               path="/workspaces"
-              element={
-                <PlaceholderPage
-                  title="Workspaces"
-                  description="Monitor and manage company workspaces."
-                />
-              }
+             element={<WorkspacesPage />}
             />
 
             <Route
               path="/modules"
-              element={
-                <PlaceholderPage
-                  title="Modules"
-                  description="Manage available modules and workspace assignments."
-                />
-              }
+              element={<ModulesPage />}
             />
 
             <Route
@@ -302,7 +281,65 @@ function AppLayout() {
 
 /* Dashboard page */
 
+
 function DashboardPage() {
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [jobs, setJobs] = useState<ProvisioningJob[]>([]);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [modules, setModules] = useState<Module[]>([]);
+
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadDashboard() {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const [companyData, workspaceData, jobData, moduleData] =
+          await Promise.all([
+            getCompanies(),
+            getWorkspaces(),
+            getProvisioningJobs(),
+            getModules(),
+          ]);
+
+        if (isActive) {
+          setCompanies(companyData);
+          setWorkspaces(workspaceData);
+          setJobs(jobData);
+          setModules(moduleData);
+        }
+      } catch (err) {
+        if (isActive) {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : "Unable to load dashboard data. Check your API connection."
+          );
+        }
+      } finally {
+        if (isActive) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void loadDashboard();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  const countStatus = (status: Workspace["status"]) =>
+    workspaces.filter((workspace) => workspace.status === status).length;
+
+  const recentJobs = jobs.slice(0, 4);
+
   return (
     <>
       <div className="page-header">
@@ -311,45 +348,61 @@ function DashboardPage() {
           <p>Overview of your OpenPLM platform.</p>
         </div>
 
-        <button className="primary-button" type="button">
+        <NavLink to="/companies" className="primary-button">
           <Plus size={17} />
-          New company
-        </button>
+          Manage companies
+        </NavLink>
       </div>
+
+      {error && (
+        <div className="dashboard-error">
+          {error}
+        </div>
+      )}
 
       {/* Statistics */}
       <section className="stats-grid">
         <StatCard
           title="Companies"
-          value="12"
+          value={isLoading ? "..." : String(companies.length)}
           icon={<Building2 size={21} />}
-          detail="Registered companies"
+          detail="Your registered companies"
         />
 
         <StatCard
           title="Workspaces"
-          value="18"
+          value={isLoading ? "..." : String(workspaces.length)}
           icon={<Layers3 size={21} />}
-          detail="Across all companies"
+          detail="Registered workspaces"
         />
 
         <StatCard
-          title="Modules"
-          value="36"
+          title="Ready workspaces"
+          value={isLoading ? "..." : String(countStatus("ready"))}
+          icon={<CheckCircle2 size={21} />}
+          detail="Successfully provisioned"
+        />
+
+        <StatCard
+          title="Provisioning"
+          value={isLoading ? "..." : String(countStatus("provisioning"))}
+          icon={<Clock3 size={21} />}
+          detail="Currently provisioning"
+        />
+
+        <StatCard
+          title="Available modules"
+          value={isLoading ? "..." : String(modules.length)}
           icon={<Puzzle size={21} />}
-          detail="Active assignments"
+          detail="Platform module catalog"
         />
 
-        <StatCard
-          title="Users"
-          value="47"
-          icon={<Users size={21} />}
-          detail="Registered platform users"
-        />
       </section>
 
       {/* Dashboard panels */}
       <section className="dashboard-grid">
+
+        {/* Companies */}
         <div className="panel companies-panel">
           <div className="panel-header">
             <h2>Companies</h2>
@@ -359,75 +412,73 @@ function DashboardPage() {
             </NavLink>
           </div>
 
-          <table className="company-table">
-            <thead>
-              <tr>
-                <th>Company</th>
-                <th>Workspaces</th>
-                <th>Created</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {companies.map((company) => (
-                <tr key={company.name}>
-                  <td className="company-name">{company.name}</td>
-                  <td>{company.workspaces}</td>
-                  <td>{company.date}</td>
-                  <td>
-                    <span
-                      className={`status-badge ${
-                        company.status === "Active"
-                          ? "active"
-                          : "pending"
-                      }`}
-                    >
-                      {company.status}
-                    </span>
-                  </td>
+          {isLoading ? (
+            <p className="dashboard-message">
+              Loading companies...
+            </p>
+          ) : companies.length === 0 ? (
+            <p className="dashboard-message">
+              No companies have been registered yet.
+            </p>
+          ) : (
+            <table className="company-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th>Created</th>
+                  <th>Last updated</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+
+              <tbody>
+                {companies.slice(0, 4).map((company) => (
+                  <tr key={company.id}>
+                    <td className="company-name">
+                      {company.name}
+                    </td>
+                    <td>{formatDate(company.created_at)}</td>
+                    <td>{formatDate(company.updated_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
 
-        {/* Recent activity */}
+        {/* Recent provisioning activity */}
         <div className="panel activity-panel">
           <div className="panel-header">
             <h2>Recent activity</h2>
             <Activity size={19} />
           </div>
 
-          <div className="activity-list">
-            <ActivityItem
-              icon={<CheckCircle2 size={17} />}
-              title="Company registered"
-              description="Acme Engineering Ltd."
-              time="Today, 10:42"
-            />
-
-            <ActivityItem
-              icon={<Layers3 size={17} />}
-              title="Workspace created"
-              description="TechDesign Solutions"
-              time="Today, 09:18"
-            />
-
-            <ActivityItem
-              icon={<Puzzle size={17} />}
-              title="Module enabled"
-              description="3D Processing"
-              time="Yesterday, 16:35"
-            />
-
-            <ActivityItem
-              icon={<Clock3 size={17} />}
-              title="Provisioning started"
-              description="Precision Mechanics"
-              time="Yesterday, 14:20"
-            />
-          </div>
+          {isLoading ? (
+            <p className="dashboard-message">
+              Loading activity...
+            </p>
+          ) : recentJobs.length === 0 ? (
+            <p className="dashboard-message">
+              No provisioning activity yet.
+            </p>
+          ) : (
+            <div className="activity-list">
+              {recentJobs.map((job) => (
+                <ActivityItem
+                  key={job.id}
+                  icon={
+                    job.status === "succeeded"
+                      ? <CheckCircle2 size={17} />
+                      : job.status === "failed"
+                        ? <Activity size={17} />
+                        : <Clock3 size={17} />
+                  }
+                  title={`Provisioning ${job.status}`}
+                  description={job.company_name}
+                  time={formatDateTime(job.created_at)}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -437,19 +488,81 @@ function DashboardPage() {
           <h2>Workspace overview</h2>
         </div>
 
-        <div className="workspace-summary">
-          <WorkspaceSummary label="Total workspaces" value="18" />
-          <WorkspaceSummary label="Ready" value="14" status="ready" />
-          <WorkspaceSummary
-            label="Provisioning"
-            value="3"
-            status="provisioning"
-          />
-          <WorkspaceSummary label="Failed" value="1" status="failed" />
-        </div>
+        {isLoading ? (
+          <p className="dashboard-message">
+            Loading workspace statistics...
+          </p>
+        ) : (
+          <div className="workspace-summary">
+            <WorkspaceSummary
+              label="Total workspaces"
+              value={String(workspaces.length)}
+            />
+
+            <WorkspaceSummary
+              label="Ready"
+              value={String(countStatus("ready"))}
+              status="ready"
+            />
+
+            <WorkspaceSummary
+              label="Provisioning"
+              value={String(countStatus("provisioning"))}
+              status="provisioning"
+            />
+
+            <WorkspaceSummary
+              label="Pending"
+              value={String(countStatus("pending"))}
+            />
+
+            <WorkspaceSummary
+              label="Failed"
+              value={String(countStatus("failed"))}
+              status="failed"
+            />
+
+            <WorkspaceSummary
+              label="Suspended"
+              value={String(countStatus("suspended"))}
+            />
+          </div>
+        )}
       </section>
     </>
   );
+}
+
+/* Date formatting */
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(date);
+}
+
+function formatDateTime(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }
 
 /* Placeholder pages */
@@ -466,6 +579,27 @@ function PlaceholderPage({
       <div>
         <h1>{title}</h1>
         <p>{description}</p>
+      </div>
+    </div>
+  );
+}
+
+/* Activity item */
+
+function ActivityItem({icon, title, description, time,}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  time: string;
+}) {
+  return (
+    <div className="activity-item">
+      <div className="activity-icon">{icon}</div>
+
+      <div className="activity-info">
+        <strong>{title}</strong>
+        <span>{description}</span>
+        <span>{time}</span>
       </div>
     </div>
   );
@@ -492,32 +626,6 @@ function StatCard({
         <span>{title}</span>
         <strong>{value}</strong>
         <span>{detail}</span>
-      </div>
-    </div>
-  );
-}
-
-/* Activity item */
-
-function ActivityItem({
-  icon,
-  title,
-  description,
-  time,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  time: string;
-}) {
-  return (
-    <div className="activity-item">
-      <div className="activity-icon">{icon}</div>
-
-      <div className="activity-info">
-        <strong>{title}</strong>
-        <span>{description}</span>
-        <span>{time}</span>
       </div>
     </div>
   );
