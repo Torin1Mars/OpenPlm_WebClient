@@ -1,5 +1,4 @@
 
-import { useEffect, useMemo, useState } from "react";
 import {
   Building2,
   Plus,
@@ -7,13 +6,23 @@ import {
   RefreshCw,
   CalendarDays,
   AlertCircle,
+  X,
 } from "lucide-react";
 
-import { getCompanies } from "../api/companiesApi";
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+
+import {
+  getCompanies,
+  createCompany,
+} from "../api/companiesApi";
+
 import type { Company } from "../types/company";
 
-import { ApiError } from "../../../services/api/errors";
-import { getApiErrorMessage } from "../../../services/api/errors";
+import {
+  ApiError,
+  getApiErrorMessage,
+} from "../../../services/api/errors";
 
 import "./CompaniesPage.css";
 
@@ -22,6 +31,12 @@ function CompaniesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Create company dialog state
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [companyName, setCompanyName] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   async function loadCompanies() {
     setLoading(true);
@@ -73,6 +88,58 @@ function CompaniesPage() {
     }).format(parsedDate);
   }
 
+  function openCreateDialog() {
+    setCompanyName("");
+    setCreateError(null);
+    setIsCreateDialogOpen(true);
+  }
+
+  function closeCreateDialog() {
+    if (isCreating) return;
+
+    setIsCreateDialogOpen(false);
+    setCompanyName("");
+    setCreateError(null);
+  }
+
+  async function handleCreateCompany(
+    event: FormEvent<HTMLFormElement>)
+    {
+    event.preventDefault();
+
+    const normalizedName = companyName.trim();
+
+    if (!normalizedName) {
+      setCreateError("Please enter a company name.");
+      return;
+    }
+
+    try {
+      setIsCreating(true);
+      setCreateError(null);
+
+      await createCompany({
+        name: normalizedName,
+      });
+
+      setIsCreateDialogOpen(false);
+      setCompanyName("");
+
+      // Refresh the company list after successful creation.
+      await loadCompanies();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setCreateError(getApiErrorMessage(err.data));
+      } else if (err instanceof Error) {
+        setCreateError(err.message);
+      } else {
+        setCreateError("Unable to create company.");
+      }
+    } finally {
+      setIsCreating(false);
+    }
+  }
+
   return (
     <div className="companies-page">
       <div className="companies-page-header">
@@ -83,7 +150,11 @@ function CompaniesPage() {
           </p>
         </div>
 
-        <button className="primary-button" type="button">
+        <button
+          className="primary-button"
+          type="button"
+          onClick={openCreateDialog}
+        >
           <Plus size={17} />
           New company
         </button>
@@ -146,9 +217,20 @@ function CompaniesPage() {
 
           <p>
             {companies.length === 0
-              ? "Companies registered in your account will appear here."
+              ? "Create your first company to get started with OpenPLM."
               : "Try another search term."}
           </p>
+
+          {companies.length === 0 && (
+            <button
+              className="primary-button"
+              type="button"
+              onClick={openCreateDialog}
+            >
+              <Plus size={17} />
+              Create company
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -204,6 +286,102 @@ function CompaniesPage() {
             </div>
           </section>
         </>
+      )}
+
+      {/* Create Company Dialog */}
+      {isCreateDialogOpen && (
+        <div
+          className="company-dialog-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closeCreateDialog();
+            }
+          }}
+        >
+          <div
+            className="company-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-company-title"
+          >
+            <div className="company-dialog-header">
+              <div>
+                <h2 id="create-company-title">Create company</h2>
+                <p>
+                  Register a new company in your OpenPLM account.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="company-dialog-close"
+                onClick={closeCreateDialog}
+                disabled={isCreating}
+                aria-label="Close dialog"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateCompany}>
+              <div className="company-dialog-body">
+                <label htmlFor="company-name">
+                  Company name
+                </label>
+
+                <input
+                  id="company-name"
+                  type="text"
+                  value={companyName}
+                  onChange={(event) => setCompanyName(event.target.value)}
+                  placeholder="e.g. Beta Engineering Ltd."
+                  maxLength={255}
+                  autoFocus
+                  required
+                  disabled={isCreating}
+                />
+
+                {createError && (
+                  <div className="company-dialog-error">
+                    <AlertCircle size={16} />
+                    <span>{createError}</span>
+                  </div>
+                )}
+
+                <p className="company-dialog-hint">
+                  You will automatically become the owner of this company.
+                  Its workspace will be created automatically.
+                </p>
+              </div>
+
+              <div className="company-dialog-footer">
+                <button
+                  type="button"
+                  className="company-dialog-cancel"
+                  onClick={closeCreateDialog}
+                  disabled={isCreating}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={isCreating || !companyName.trim()}
+                >
+                  {isCreating ? (
+                    "Creating..."
+                  ) : (
+                    <>
+                      <Plus size={16} />
+                      Create company
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

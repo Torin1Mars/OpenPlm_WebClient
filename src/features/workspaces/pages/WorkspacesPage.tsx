@@ -11,8 +11,6 @@ import {
 import { getWorkspaces } from "../api/workspacesApi";
 import type { Workspace, WorkspaceStatus } from "../types/workspace";
 
-import RequestProvisioningButton from "../../provisioning/components/RequestProvisioningButton";
-
 import { ApiError } from "../../../services/api/errors";
 
 import "./WorkspacesPage.css";
@@ -173,7 +171,6 @@ function WorkspacesPage() {
                   <th>Endpoint</th>
                   <th>Provisioned</th>
                   <th>Created</th>
-                  <th>Actions</th>
                 </tr>
               </thead>
 
@@ -219,14 +216,6 @@ function WorkspacesPage() {
 
                     <td>
                       {formatWorkspaceDate(workspace.created_at)}
-                    </td>
-
-                    <td>
-                      <RequestProvisioningButton
-                        companyId={workspace.company}
-                        workspaceStatus={workspace.status}
-                        onRequested={loadWorkspaces}
-                      />
                     </td>
                   </tr>
                 ))}
