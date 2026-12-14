@@ -8,6 +8,7 @@ import {
   Layers3,
   Puzzle,
   ClipboardList,
+  FolderKanban,
   Settings,
   Users,
   Bell,
@@ -46,6 +47,8 @@ import { getModules } from "./features/modules/api/modulesApi";
 import type { Module } from "./features/modules/types/module";
 import ModulesPage from "./features/modules/pages/ModulesPage";
 
+import ProjectsPage from "./features/projects/pages/ProjectsPage";
+
 
 import "./App.css";
 
@@ -53,6 +56,7 @@ const navigation = [
   { label: "Overview", path: "/", icon: LayoutDashboard, end: true },
   { label: "Companies", path: "/companies", icon: Building2 },
   { label: "Workspaces", path: "/workspaces", icon: Layers3 },
+  { label: "Projects", path: "/projects", icon: FolderKanban },
   { label: "Modules", path: "/modules", icon: Puzzle },
   { label: "Audit Logs", path: "/audit", icon: ClipboardList },
 ];
@@ -226,6 +230,11 @@ function AppLayout() {
             <Route
               path="/workspaces"
              element={<WorkspacesPage />}
+            />
+
+            <Route
+              path="/projects"
+              element={<ProjectsPage />}
             />
 
             <Route
