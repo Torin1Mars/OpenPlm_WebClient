@@ -4,6 +4,7 @@ import type { ApiRequestOptions } from "./types";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+
 async function request<T>(
   endpoint: string,
   method: HttpMethod = "GET",
@@ -13,14 +14,27 @@ async function request<T>(
   const {
     requiresAuth = true,
     headers = {},
+    responseType = "json",
   } = options;
 
   const requestHeaders = new Headers(headers);
 
-  requestHeaders.set("Accept", "application/json");
+  requestHeaders.set("Accept", responseType === "blob"
+    ? "*/*"
+    : "application/json"
+  );
+
+  let requestBody: BodyInit | undefined;
 
   if (body !== undefined) {
-    requestHeaders.set("Content-Type", "application/json");
+    if (body instanceof FormData) {
+      // Let the browser set Content-Type and multipart boundary.
+      requestHeaders.delete("Content-Type");
+      requestBody = body;
+    } else {
+      requestHeaders.set("Content-Type", "application/json");
+      requestBody = JSON.stringify(body);
+    }
   }
 
   if (requiresAuth) {
@@ -41,7 +55,7 @@ async function request<T>(
     {
       method,
       headers: requestHeaders,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: requestBody,
     },
   );
 
@@ -51,18 +65,22 @@ async function request<T>(
 
   const contentType = response.headers.get("content-type");
 
-  const responseData = contentType?.includes("application/json")
-    ? await response.json()
-    : await response.text();
-
+  // Parse errors as JSON when possible, even for blob requests.
   if (!response.ok) {
-    const errorData =
-      typeof responseData === "object" && responseData !== null
-        ? responseData
-        : null;
+    let errorData: Record<string, unknown> | null = null;
+
+    if (contentType?.includes("application/json")) {
+      const parsed = await response.json();
+
+      if (typeof parsed === "object" && parsed !== null) {
+        errorData = parsed as Record<string, unknown>;
+      }
+    } else {
+      await response.text();
+    }
 
     const message =
-      errorData && typeof errorData.detail === "string"
+      typeof errorData?.detail === "string"
         ? errorData.detail
         : `API request failed with status ${response.status}`;
 
@@ -72,6 +90,14 @@ async function request<T>(
       errorData,
     );
   }
+
+  if (responseType === "blob") {
+    return await response.blob() as T;
+  }
+
+  const responseData = contentType?.includes("application/json")
+    ? await response.json()
+    : await response.text();
 
   return responseData as T;
 }
@@ -113,5 +139,20 @@ export const apiClient = {
     options?: ApiRequestOptions,
   ): Promise<T> {
     return request<T>(endpoint, "DELETE", undefined, options);
+  },
+
+  getBlob(
+    endpoint: string,
+    options?: ApiRequestOptions,
+  ): Promise<Blob> {
+    return request<Blob>(
+      endpoint,
+      "GET",
+      undefined,
+      {
+        ...options,
+        responseType: "blob",
+      },
+    );
   },
 };

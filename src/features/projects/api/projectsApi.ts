@@ -7,6 +7,8 @@ import type {
   UpdateProjectPayload,
 } from "../types/project";
 
+import type { ProjectFile } from "../types/project";
+
 import type {
   PaginatedResponse,
 } from "../../../services/api/types";
@@ -72,5 +74,65 @@ export function deleteProject(
 ): Promise<void> {
   return apiClient.delete<void>(
     `/projects/${projectId}/`
+  );
+}
+
+type ProjectFileListResponse =
+  | ProjectFile[]
+  | PaginatedResponse<ProjectFile>;
+
+/**
+ * Retrieve files belonging to a project.
+ */
+export async function getProjectFiles(
+  projectId: string,
+): Promise<ProjectFile[]> {
+  const response = await apiClient.get<ProjectFileListResponse>(
+    `/projects/${projectId}/files/`,
+  );
+
+  return Array.isArray(response)
+    ? response
+    : response.results;
+}
+
+/**
+ * Upload a file to a project.
+ */
+export function uploadProjectFile(
+  projectId: string,
+  file: File,
+): Promise<ProjectFile> {
+  const formData = new FormData();
+
+  formData.append("file", file);
+
+  return apiClient.post<ProjectFile>(
+    `/projects/${projectId}/files/`,
+    formData,
+  );
+}
+
+/**
+ * Download a project file through the authenticated API.
+ */
+export function downloadProjectFile(
+  projectId: string,
+  fileId: string,
+): Promise<Blob> {
+  return apiClient.getBlob(
+    `/projects/${projectId}/files/${fileId}/download/`,
+  );
+}
+
+/**
+ * Delete a project file.
+ */
+export function deleteProjectFile(
+  projectId: string,
+  fileId: string,
+): Promise<void> {
+  return apiClient.delete<void>(
+    `/projects/${projectId}/files/${fileId}/`,
   );
 }

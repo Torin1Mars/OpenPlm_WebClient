@@ -16,6 +16,12 @@ export interface ApiErrorResponse {
   [key: string]: unknown;
 }
 
+export interface ApiRequestOptions {
+  requiresAuth?: boolean;
+  headers?: HeadersInit;
+  responseType?: "json" | "blob";
+}
+
 /**
  * Generic paginated response.
  *

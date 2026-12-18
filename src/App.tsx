@@ -48,6 +48,7 @@ import type { Module } from "./features/modules/types/module";
 import ModulesPage from "./features/modules/pages/ModulesPage";
 
 import ProjectsPage from "./features/projects/pages/ProjectsPage";
+import ProjectDetailsPage from "./features/projects/pages/ProjectDetailsPage";
 
 
 import "./App.css";
@@ -235,6 +236,11 @@ function AppLayout() {
             <Route
               path="/projects"
               element={<ProjectsPage />}
+            />
+
+            <Route
+              path="/projects/:projectId"
+              element={<ProjectDetailsPage />}
             />
 
             <Route

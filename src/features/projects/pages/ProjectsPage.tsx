@@ -19,6 +19,7 @@ import {
 } from "../api/projectsApi";
 
 import type { FormEvent } from "react";
+import { useNavigate } from "react-router";
 
 import type {
   Project,
@@ -51,6 +52,8 @@ function ProjectsPage() {
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [processingProjectId, setProcessingProjectId] = useState<string | null>(null);
+
+  const navigate = useNavigate();
 
   async function loadData() {
     try {
@@ -370,7 +373,13 @@ function ProjectsPage() {
                         </div>
 
                         <div className="project-name-info">
-                          <strong>{project.name}</strong>
+                          <button
+                            type="button"
+                            className="project-name-link"
+                            onClick={() => navigate(`/projects/${project.id}`)}>
+                            {project.name}
+                          </button>
+
                           {project.description && (
                             <span>{project.description}</span>
                           )}
