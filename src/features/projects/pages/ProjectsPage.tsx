@@ -134,12 +134,17 @@ function ProjectsPage() {
     event.preventDefault();
 
     if (!projectName.trim()) {
-      setCreateError("Please enter a project name.");
+      setCreateError("Please enter a project name");
+      return;
+    }
+
+    if (projects.some((project) => project.name.toLowerCase() === projectName.trim().toLowerCase())) {
+      setCreateError("Error, we already have project with this name");
       return;
     }
 
     if (!selectedWorkspace) {
-      setCreateError("Please select a workspace.");
+      setCreateError("Please select a workspace");
       return;
     }
 

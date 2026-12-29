@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { LockKeyhole, Mail, ArrowRight } from "lucide-react";
 
@@ -117,6 +117,10 @@ function LoginPage() {
         </form>
 
         <div className="login-footer">
+          <p>
+            Don't have an account?{" "}
+            <Link to="/register">Create an account</Link>
+          </p>
           OPENPLM Control Plane
         </div>
       </div>

@@ -1,10 +1,16 @@
+
 /**
- * Standard Django REST Framework validation error.
+ * Django REST Framework validation errors.
+ *
+ * Supports ordinary field errors and nested serializer errors.
  */
-export type ApiValidationErrors = Record<
-  string,
-  string[] | string
->;
+export interface ApiValidationErrors {
+  [field: string]:
+    | string
+    | string[]
+    | ApiValidationErrors
+    | ApiValidationErrors[];
+}
 
 /**
  * Common API error response.
@@ -16,6 +22,9 @@ export interface ApiErrorResponse {
   [key: string]: unknown;
 }
 
+/**
+ * Options for API requests.
+ */
 export interface ApiRequestOptions {
   requiresAuth?: boolean;
   headers?: HeadersInit;
@@ -25,20 +34,11 @@ export interface ApiRequestOptions {
 /**
  * Generic paginated response.
  *
- * Supports Django REST Framework pagination
- * if enabled on the backend.
+ * Supports Django REST Framework pagination.
  */
 export interface PaginatedResponse<T> {
   count: number;
   next: string | null;
   previous: string | null;
   results: T[];
-}
-
-/**
- * Generic API request options.
- */
-export interface ApiRequestOptions {
-  requiresAuth?: boolean;
-  headers?: HeadersInit;
 }

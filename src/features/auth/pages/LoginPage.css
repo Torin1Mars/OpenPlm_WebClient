@@ -114,7 +114,7 @@
     border-radius: var(--radius-sm);
     background: var(--color-brand-primary);
     color: #ffffff;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 600;
     transition: background 0.2s;
 }
@@ -134,7 +134,12 @@
     border-top: 1px solid var(--color-border-light);
     text-align: center;
     color: var(--color-text-muted);
-    font-size: 11px;
+    font-size: 14px;
+}
+
+.login-footer a {
+    font-weight: 700;
+    color: #8B0000;
 }
 
 @media (max-width: 480px) {

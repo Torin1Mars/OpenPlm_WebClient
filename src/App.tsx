@@ -28,6 +28,8 @@ import {
   useNavigate,
 } from "react-router";
 
+import RegisterPage from "./features/auth/pages/RegisterPage";
+
 import CompaniesPage from "./features/companies/pages/CompaniesPage";
 import LoginPage from "./features/auth/pages/LoginPage";
 import { useAuth } from "./features/auth/hooks/useAuth";
@@ -87,6 +89,17 @@ function App() {
             <Navigate to="/" replace />
           ) : (
             <LoginPage />
+          )
+        }
+      />
+
+      <Route
+        path="/register"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/" replace />
+          ) : (
+            <RegisterPage />
           )
         }
       />

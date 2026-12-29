@@ -1,5 +1,8 @@
 
-import type { ApiErrorResponse } from "./types";
+import type {
+  ApiErrorResponse,
+  ApiValidationErrors,
+} from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -16,6 +19,39 @@ export class ApiError extends Error {
     this.status = status;
     this.data = data;
   }
+}
+
+/**
+ * Recursively extracts the first readable validation message.
+ */
+function findFirstMessage(value: unknown): string | null {
+  if (typeof value === "string") {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const message = findFirstMessage(item);
+
+      if (message) {
+        return message;
+      }
+    }
+
+    return null;
+  }
+
+  if (typeof value === "object" && value !== null) {
+    for (const item of Object.values(value)) {
+      const message = findFirstMessage(item);
+
+      if (message) {
+        return message;
+      }
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -37,17 +73,47 @@ export function getApiErrorMessage(
     return data.message;
   }
 
+  // Supports APIs returning errors inside an "errors" property.
   if (data.errors) {
-    const firstError = Object.values(data.errors)[0];
-
-    if (Array.isArray(firstError)) {
-      return firstError[0] ?? fallback;
-    }
-
-    if (typeof firstError === "string") {
-      return firstError;
-    }
+    return findFirstMessage(data.errors) ?? fallback;
   }
 
-  return fallback;
+  // Supports standard DRF validation responses:
+  // { "name": ["This field is required."] }
+  const validationFields = Object.fromEntries(
+    Object.entries(data).filter(
+      ([key]) =>
+        !["detail", "message", "errors"].includes(key),
+    ),
+  );
+
+  return findFirstMessage(validationFields) ?? fallback;
+}
+
+/**
+ * Extracts field-level validation errors.
+ *
+ * Useful for displaying errors beside individual form fields.
+ */
+export function getApiFieldErrors(
+  data: ApiErrorResponse | null,
+): ApiValidationErrors | null {
+  if (!data) {
+    return null;
+  }
+
+  if (data.errors) {
+    return data.errors;
+  }
+
+  const fields = Object.fromEntries(
+    Object.entries(data).filter(
+      ([key]) =>
+        !["detail", "message", "errors"].includes(key),
+    ),
+  );
+
+  return Object.keys(fields).length > 0
+    ? fields as ApiValidationErrors
+    : null;
 }

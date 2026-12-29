@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -12,7 +11,6 @@ import {
   login as loginRequest,
   logout as logoutRequest,
   getCurrentUser,
-  refreshToken,
   clearTokens,
 } from "../api/authApi";
 
@@ -22,8 +20,8 @@ import type {
   LoginCredentials,
 } from "../types/auth";
 
+import { AUTH_EXPIRED_EVENT } from "../../../services/api/client";
 import { API_CONFIG } from "../../../services/api/config";
-import { ApiError } from "../../../services/api/errors";
 
 export const AuthContext = createContext<
   AuthContextValue | undefined
@@ -63,6 +61,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, []);
 
+  // Listen for session expiration from the API client.
+  useEffect(() => {
+    function handleAuthExpired() {
+      clearTokens();
+      setUser(null);
+    }
+
+    window.addEventListener(
+      AUTH_EXPIRED_EVENT,
+      handleAuthExpired,
+    );
+
+    return () => {
+      window.removeEventListener(
+        AUTH_EXPIRED_EVENT,
+        handleAuthExpired,
+      );
+    };
+  }, []);
+
+  // Restore authentication when the application starts.
   useEffect(() => {
     let cancelled = false;
 
@@ -79,22 +98,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (!cancelled) {
           setIsLoading(false);
         }
+
         return;
       }
 
       try {
-        let currentUser: AuthUser;
-
-        try {
-          currentUser = await getCurrentUser();
-        } catch (error) {
-          if (!(error instanceof ApiError) || error.status !== 401 || !refresh) {
-            throw error;
-          }
-
-          await refreshToken();
-          currentUser = await getCurrentUser();
-        }
+        const currentUser = await getCurrentUser();
 
         if (!cancelled) {
           setUser(currentUser);
